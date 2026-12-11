@@ -11,9 +11,6 @@ export const initialLocationsState: LocationsState = {
   activeRequestIds: {},
   nextRequestId: 0,
 };
-/*
-1.	Hydration case: there’s an unmatched } after the empty-array branch. Also, your earlier choice was to skip dispatch for empty storage, so keep that decision in the hydration effect; the reducer’s hydrate case can simply replace locations with the payload.
-*/
 
 function savedLocationsReducer(state: LocationsState, action: Action) {
   switch (action.type) {

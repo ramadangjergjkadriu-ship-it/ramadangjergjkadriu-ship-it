@@ -11,7 +11,6 @@ export default function LocalStorageErrorPage(props) {
           <pre>{props.lsStorageError.message}</pre>
           <button
             onClick={() => {
-              /* set lsStorageError to null and retry reading from localStorage */
               props.retry();
             }}
           >

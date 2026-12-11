@@ -78,9 +78,6 @@ function SavedLocations() {
     </aside>
   );
 }
-/*
-You renamed the hook’s error to lsStorageError, but the component still uses a separate storageError state. That leaves two competing error sources. Use the hook’s error for storage read/write failures; only keep separate validation-error state if the hook returns unvalidated data and the component validates it.
-*/
 export function App() {
   const [city, setCity] = useState('');
   const [units, setUnits] = useState<Units>('metric');
