@@ -1,20 +1,137 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
-export function App() {
+import { useState, useEffect, type FormEvent, useReducer } from 'react';
+import {
+  savedLocationsReducer,
+  initialLocationsState,
+  isSavedLocationArray,
+} from './App.functions';
+import { type Units, type SearchPanelProps, type SavedLocation } from './App.types';
+import { useLocalStorage } from './App.hooks';
+import LocalStorageErrorPage from './components/LocalStorageErrorPage';
+function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+}
+
+function SearchPanel({ city, units, onCityChange, onUnitsChange }: SearchPanelProps) {
   return (
-    <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
-    </main>
+    <section className="search-panel" aria-labelledby="search-heading">
+      <h2 id="search-heading">Search for a city</h2>
+      <form className="search-form" onSubmit={handleSubmit}>
+        <div className="field-group">
+          <label htmlFor="city">City</label>
+          <input
+            id="city"
+            name="city"
+            type="search"
+            value={city}
+            onChange={(event) => onCityChange(event.target.value)}
+            placeholder="Enter a city"
+            autoComplete="address-level2"
+            required
+          />
+        </div>
+
+        <div className="field-group">
+          <label htmlFor="units">Units</label>
+          <select
+            id="units"
+            name="units"
+            value={units}
+            onChange={(event) => {
+              const nextUnits = event.target.value;
+              if (nextUnits === 'metric' || nextUnits === 'imperial') {
+                onUnitsChange(nextUnits);
+              }
+            }}
+          >
+            <option value="metric">Metric</option>
+            <option value="imperial">Imperial</option>
+          </select>
+        </div>
+
+        <button type="submit">Search</button>
+      </form>
+    </section>
+  );
+}
+
+function WeatherResult() {
+  return (
+    <section className="results-panel" aria-labelledby="current-weather">
+      <h2 id="current-weather">Current weather</h2>
+      <article className="weather-card">
+        <figure>
+          <div className="weather-placeholder" aria-hidden="true">
+            <span>Weather</span>
+          </div>
+          <figcaption>Search for a city to see the current weather.</figcaption>
+        </figure>
+      </article>
+    </section>
+  );
+}
+
+function SavedLocations() {
+  return (
+    <aside className="saved-panel" aria-labelledby="saved-locations">
+      <h2 id="saved-locations">Saved locations</h2>
+      <p>No saved locations yet.</p>
+    </aside>
+  );
+}
+export function App() {
+  const [city, setCity] = useState('');
+  const [units, setUnits] = useState<Units>('metric');
+
+  const [storedLocations, setStoredLocations, lsStorageError, retry, status] = useLocalStorage<
+    SavedLocation[]
+  >('weather-dashboard:saved-locations', [], isSavedLocationArray);
+  const [locationsState, dispatch] = useReducer(savedLocationsReducer, initialLocationsState);
+  let hydrationComplete = false;
+  if (status === 'ready' && locationsState.firstHydration) {
+    hydrationComplete = true;
+  } else {
+    hydrationComplete = false;
+  }
+  useEffect(() => {
+    if (hydrationComplete) {
+      setStoredLocations(locationsState.locations);
+    }
+  }, [locationsState, hydrationComplete, setStoredLocations]);
+
+  useEffect(() => {
+    if (lsStorageError || status === 'error') {
+      return;
+    }
+    if (locationsState.firstHydration) return;
+    if (status === 'loading') return;
+
+    if (storedLocations) {
+      const parsedLocations = storedLocations;
+      const isValid = isSavedLocationArray(parsedLocations);
+      if (isValid && storedLocations.length > 0) {
+        dispatch({ type: 'hydrate', locations: parsedLocations });
+      } else if (isValid && storedLocations.length === 0) {
+        dispatch({ type: 'hydrate-empty' });
+      }
+    }
+  }, [storedLocations, status, lsStorageError, locationsState.firstHydration]);
+
+  if (lsStorageError) {
+    return <LocalStorageErrorPage retry={retry} lsStorageError={lsStorageError} />;
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <p className="eyebrow">Weather dashboard</p>
+        <h1>Find the forecast</h1>
+      </header>
+
+      <main>
+        <SearchPanel city={city} units={units} onCityChange={setCity} onUnitsChange={setUnits} />
+        <WeatherResult />
+        <SavedLocations />
+      </main>
+    </div>
   );
 }

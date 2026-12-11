@@ -1,0 +1,129 @@
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { type Snapshot } from './App.types';
+
+// Use useLayoutEffect on client, fallback to useEffect during SSR to avoid warnings
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function readSnapshot<T>(
+  key: string,
+  initialValue: T,
+  validate: (data: unknown) => data is T,
+): Snapshot<T> {
+  try {
+    if (typeof window === 'undefined') {
+      return { value: initialValue, status: 'ready', error: null };
+    }
+
+    const rawValue = window.localStorage.getItem(key);
+    if (rawValue === null) {
+      return { value: initialValue, status: 'ready', error: null };
+    }
+
+    const parsed: unknown = JSON.parse(rawValue);
+    if (!validate(parsed)) {
+      throw new Error(`Invalid data in localStorage for key "${key}"`);
+    }
+
+    return { value: parsed, status: 'ready', error: null };
+  } catch (cause) {
+    const error = cause instanceof Error ? cause : new Error('Failed to read localStorage');
+
+    return { value: initialValue, status: 'error', error };
+  }
+}
+function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unknown) => data is T) {
+  const [snapshot, setSnapshot] = useState<Snapshot<T>>(() =>
+    readSnapshot(key, initialValue, validate),
+  );
+  // Refs hold committed values only—never mutated during render
+  const initialValueRef = useRef<T>(initialValue);
+  const validateRef = useRef<(data: unknown) => data is T>(validate);
+  const snapshotRef = useRef(snapshot);
+
+  const commitSnapshot = useCallback((next: Snapshot<T>) => {
+    snapshotRef.current = next;
+    setSnapshot(next);
+  }, []);
+  // Synchronize refs with committed React state and latest props after commit
+  useIsomorphicLayoutEffect(() => {
+    initialValueRef.current = initialValue;
+    validateRef.current = validate;
+  });
+
+  const parseAndValidate = useCallback(
+    (rawValue: string | null, fallback: T): T => {
+      if (rawValue === null) {
+        return fallback;
+      }
+
+      const parsed: unknown = JSON.parse(rawValue);
+
+      if (!validateRef.current(parsed)) {
+        throw new Error(`Invalid data schema in localStorage for key "${key}"`);
+      }
+
+      return parsed;
+    },
+    [key],
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.key !== null && event.key !== key) return;
+
+      try {
+        const nextValue = parseAndValidate(event.newValue, initialValueRef.current);
+        commitSnapshot({ value: nextValue, status: 'ready', error: null });
+      } catch (error) {
+        const storageError =
+          error instanceof Error
+            ? error
+            : new Error('Failed to sync localStorage from another tab');
+
+        commitSnapshot({
+          ...snapshotRef.current,
+          status: 'error',
+          error: storageError,
+        });
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [key, parseAndValidate, commitSnapshot]);
+  const setValue = useCallback(
+    (value: T | ((previousValue: T) => T)) => {
+      try {
+        const currentValue = snapshotRef.current.value;
+        const nextValue = typeof value === 'function' ? value(currentValue) : value;
+
+        if (typeof window !== 'undefined') {
+          const serialized = JSON.stringify(nextValue);
+          if (serialized === undefined) {
+            throw new Error('Value could not be serialized for localStorage');
+          }
+          window.localStorage.setItem(key, serialized);
+        }
+
+        commitSnapshot({ value: nextValue, status: 'ready', error: null });
+      } catch (cause) {
+        commitSnapshot({
+          ...snapshotRef.current,
+          status: 'error',
+          error: cause instanceof Error ? cause : new Error('Failed to write to localStorage'),
+        });
+      }
+    },
+    [key, commitSnapshot],
+  );
+  const retry = useCallback(() => {
+    commitSnapshot(readSnapshot(key, initialValue, validate));
+  }, [key, initialValue, validate, commitSnapshot]);
+
+  return [snapshot.value, setValue, snapshot.error, retry, snapshot.status] as const;
+}
+
+export { useLocalStorage };
