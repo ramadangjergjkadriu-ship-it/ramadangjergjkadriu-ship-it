@@ -1,11 +1,5 @@
 export type Units = 'metric' | 'imperial';
 export type Status = 'idle' | 'loading' | 'success' | 'error';
-export interface SearchPanelProps {
-  city: string;
-  units: Units;
-  onCityChange: (city: string) => void;
-  onUnitsChange: (units: Units) => void;
-}
 
 export interface SavedLocation {
   id: string;
