@@ -15,7 +15,7 @@ export const initialLocationsState: LocationsState = {
 1.	Hydration case: there’s an unmatched } after the empty-array branch. Also, your earlier choice was to skip dispatch for empty storage, so keep that decision in the hydration effect; the reducer’s hydrate case can simply replace locations with the payload.
 */
 
-export function savedLocationsReducer(state: LocationsState, action: Action) {
+function savedLocationsReducer(state: LocationsState, action: Action) {
   switch (action.type) {
     case 'add': {
       const isDuplicate = state.locations.some(
