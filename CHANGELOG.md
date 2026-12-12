@@ -535,3 +535,43 @@
 - **Decision & justification:** The student chose the ref option because “being discussed so much means it's good to use it.”
 - **Concepts explained:** A ref is useful here if multiple functional updates before a render must compose; repeating a direct value does not require that behavior.
 - **TODO:** The student confirmed callers will use updater functions; implement and synchronize the ref for all snapshot update paths.
+
+## 2026-12-12 — Weather data source
+
+- **Did:** Chose Open-Meteo for city lookup and current-weather data.
+- **Options considered:** Open-Meteo, another key-free API, or a local mock; considered key requirements and whether the source supports both lookup and forecast.
+- **Decision & justification:** The student chose Open-Meteo because it is key-free and recommended by the task.
+- **Concepts explained:** City lookup and weather retrieval are separate request stages.
+- **TODO:** Sketch the search flow and its loading, success, and error states before implementation.
+
+## 2026-12-12 — Geocoding match selection
+
+- **Did:** Chose to use the first geocoding result automatically.
+- **Options considered:** Select the first match automatically or show multiple matches for user selection; weighed implementation scope and user control.
+- **Decision & justification:** The student chose the first match automatically because “we need to finish the task in a week.”
+- **Concepts explained:** Geocoding can return multiple locations for the same query.
+- **TODO:** Sketch the search effect’s loading, success, error, and stale-request behavior before implementation.
+
+## 2026-12-12 — No geocoding matches
+
+- **Did:** Chose a specific “City not found” error with a retry prompt.
+- **Options considered:** Show a specific no-match message, a generic search error, or keep the previous weather visible alongside the message; considered clarity and consistency with the chosen error page.
+- **Decision & justification:** The student chose the specific message because it’s simple.
+- **Concepts explained:** A no-result response differs from a network or API failure.
+- **TODO:** None for no-match behavior.
+
+## 2026-12-12 — Search result data shape
+
+- **Did:** Chose to keep weather data together with the matched location details.
+- **Options considered:** Store only the weather fields, or also include the city name, coordinates, and selected units; considered what the result UI and save-location action need.
+- **Decision & justification:** The student chose weather plus location details because “all data is safer.”
+- **Concepts explained:** Keeping location details with the result lets it supply the data needed to create a saved location.
+- **TODO:** None for the search-result data shape.
+
+## 2026-12-12 — Search result type
+
+- **Did:** Chose to reuse `SavedLocation` for successful search results.
+- **Options considered:** Reuse `SavedLocation` immediately, or define a separate search-result type and add saved-entry fields later; considered when `id` and `status` should exist.
+- **Decision & justification:** The student chose `SavedLocation` because the app is one system, so reusing its data is good.
+- **Concepts explained:** Reusing the type means search results have `id` and `status` before they are saved.
+- **TODO:** None for the search result type.

@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { type Snapshot } from './App.types';
+import * as React from 'react';
 
 // Use useLayoutEffect on client, fallback to useEffect during SSR to avoid warnings
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -32,7 +33,12 @@ function readSnapshot<T>(
   }
 }
 
-function setValueCallbackFunction(value, key, commitSnapshot, snapshotRef) {
+function setValueCallbackFunction<T>(
+  value: T | ((previousValue: T) => T),
+  key: string,
+  commitSnapshot: (next: Snapshot<T>) => void,
+  snapshotRef: { current: Snapshot<T> },
+): void {
   try {
     const currentValue = snapshotRef.current.value;
     const nextValue = typeof value === 'function' ? value(currentValue) : value;
@@ -59,7 +65,7 @@ function parseAndValidateCallbackFunction<T>(
   rawValue: string | null,
   fallback: T,
   key: string,
-  validateRef: (data: unknown) => data is T,
+  validateRef: React.RefObject<(data: unknown) => data is T>,
 ): T {
   if (rawValue === null) {
     return fallback;
@@ -72,9 +78,11 @@ function parseAndValidateCallbackFunction<T>(
 }
 
 function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unknown) => data is T) {
-  const [snapshot, setSnapshot] = useState<Snapshot<T>>(() =>
-    readSnapshot(key, initialValue, validate),
-  );
+  const [snapshot, setSnapshot] = useState<Snapshot<T>>({
+    value: initialValue,
+    status: 'loading',
+    error: null,
+  });
   // Refs hold committed values only—never mutated during render
   const initialValueRef = useRef<T>(initialValue);
   const validateRef = useRef<(data: unknown) => data is T>(validate);
@@ -84,6 +92,9 @@ function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unkno
     snapshotRef.current = next;
     setSnapshot(next);
   }, []);
+  useEffect(() => {
+    commitSnapshot(readSnapshot(key, initialValueRef.current, validateRef.current));
+  }, [key, commitSnapshot]);
   // Synchronize refs with committed React state and latest props after commit
   useIsomorphicLayoutEffect(() => {
     initialValueRef.current = initialValue;
@@ -123,6 +134,10 @@ function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unkno
       setValueCallbackFunction(value, key, commitSnapshot, snapshotRef),
     [key, commitSnapshot],
   );
+  const retry = useCallback(() => {
+    const nextSnapshot = readSnapshot(key, initialValueRef.current, validateRef.current);
+    commitSnapshot(nextSnapshot);
+  }, [key, commitSnapshot]);
   return [snapshot.value, setValue, snapshot.error, retry, snapshot.status] as const;
 }
 
