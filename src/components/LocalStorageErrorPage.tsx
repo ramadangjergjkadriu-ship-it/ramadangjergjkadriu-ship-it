@@ -9,13 +9,7 @@ export default function LocalStorageErrorPage(props) {
         <div className="error-message">
           <p>There was an error loading saved locations:</p>
           <pre>{props.lsStorageError.message}</pre>
-          <button
-            onClick={() => {
-              props.retry();
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={props.retry}>Retry</button>
         </div>
       </main>
     </div>

@@ -1,9 +1,11 @@
-import { useEffect, useReducer } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import {
   savedLocationsReducer,
   initialLocationsState,
   isSavedLocationArray,
 } from './App.functions';
+import { useLocalStorage } from './App.hooks';
+
 import { type Units } from './App.types';
 import LocalStorageErrorPage from './components/LocalStorageErrorPage';
 import AppShell from './components/AppShell';
@@ -80,7 +82,15 @@ const _search = async (city: string, units: Units, isCurrent: () => boolean) => 
 };
 
 export function App() {
+  const [city, setCity] = useState<string>('');
+  const [units, setUnits] = useState<Units>('metric');
   const [locationsState, dispatch] = useReducer(savedLocationsReducer, initialLocationsState);
+  const [snapshotValue, _, lsStorageError, retry, __] = useLocalStorage<SavedLocation[]>(
+    'savedLocations',
+    [],
+    isSavedLocationArray,
+  );
+  const storedLocations = snapshotValue;
   let hydrationComplete = false;
   if (status === 'ready' && locationsState.firstHydration) {
     hydrationComplete = true;
