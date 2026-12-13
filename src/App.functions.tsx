@@ -106,6 +106,38 @@ function removeCase(state: LocationsState, action: Action) {
     activeRequestIds,
   };
 }
+
+const fetchErrorCase = (state: LocationsState, action: Action) => {
+  if (action.type === 'FETCH_ERROR') {
+    return {
+      ...state,
+      locations: state.locations.map((loc) => ({
+        ...loc,
+        status: 'error',
+        error: action.payload.message,
+      })),
+    };
+  }
+};
+function fetchSuccessCase(state: LocationsState, action: Action) {
+  if (action.type === 'FETCH_SUCCESS') {
+    const { latitude, longitude, data } = action.payload;
+    return {
+      ...state,
+      locations: state.locations.map((loc) => {
+        if (loc.latitude === latitude && loc.longitude === longitude) {
+          return {
+            ...loc,
+            status: 'success',
+            weather: data,
+            error: undefined,
+          };
+        }
+        return loc;
+      }),
+    };
+  }
+}
 function savedLocationsReducer(state: LocationsState, action: Action) {
   switch (action.type) {
     case 'add':
@@ -118,6 +150,10 @@ function savedLocationsReducer(state: LocationsState, action: Action) {
       return refetchFailedCase(state, action);
     case 'remove':
       return removeCase(state, action);
+    case 'FETCH-ERROR':
+      return fetchErrorCase(state, action);
+    case 'FETCH_SUCCESS':
+      return fetchSuccessCase(state, action);
     case 'hydrate':
       return {
         ...state,

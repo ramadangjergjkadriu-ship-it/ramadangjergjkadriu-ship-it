@@ -39,7 +39,12 @@ export type Action =
   | { type: 'hydrate'; locations: SavedLocation[] }
   | { type: 'hydrate-empty' }
   | { type: 'setError'; id: string; error: string }
-  | { type: 'clearError'; id: string };
+  | { type: 'clearError'; id: string }
+  | {
+      type: 'FETCH_SUCCESS';
+      payload: { latitude: number; longitude: number; data: NonNullable<SavedLocation['weather']> };
+    }
+  | { type: 'FETCH_ERROR'; payload: Error };
 export interface LocationsState {
   locations: SavedLocation[];
   activeRequestIds: Partial<Record<string, number>>;
