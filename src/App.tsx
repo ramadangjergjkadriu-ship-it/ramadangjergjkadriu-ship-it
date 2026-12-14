@@ -218,12 +218,46 @@ export function App() {
   if (lsStorageError) {
     return <LocalStorageErrorPage retry={retry} lsStorageError={lsStorageError} />;
   }
+  const refetchLocation = (locationId: string) => {
+    const location = locationsState.locations.find((loc) => loc.id === locationId);
+    if (!location) {
+      console.error(`Location with id ${locationId} not found`);
+      return;
+    }
+    const requestId = crypto.randomUUID();
+    dispatch({ type: 'refetch-started', id: locationId });
+    const performRefetch = async () => {
+      try {
+        const result = await _search(location.name, location.units, () => true);
+        if (!result) return;
+        dispatch({
+          type: 'refetch-succeeded',
+          id: locationId,
+          requestId,
+          weather: result.data,
+        });
+      } catch (error) {
+        dispatch({
+          type: 'refetch-failed',
+          id: locationId,
+          requestId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    };
+    void performRefetch();
+  };
+  const removeSavedLocation = (locationId: string) => {
+    dispatch({ type: 'remove', id: locationId });
+  };
   console.log('locationsState.locations', locationsState.locations);
   return (
     <AppShell
       savedLocations={locationsState.locations}
       saveToSavedLocations={saveToSavedLocations}
+      removeSavedLocation={removeSavedLocation}
       weatherdata={locationsState.search.result}
+      refetchLocation={refetchLocation}
       city={city}
       units={units}
       onCityChange={onCityChange}

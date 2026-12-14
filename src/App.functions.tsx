@@ -104,7 +104,6 @@ function refetchFailedCase(
 function removeCase(state: LocationsState, action: Extract<Action, { type: 'remove' }>) {
   const activeRequestIds = { ...state.activeRequestIds };
   delete activeRequestIds[action.id];
-
   return {
     ...state,
     locations: state.locations.filter((loc) => {

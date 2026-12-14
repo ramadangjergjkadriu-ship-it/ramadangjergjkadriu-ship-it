@@ -1,6 +1,10 @@
 import { type SavedLocation } from '../App.types';
 
-function SavedLocations(props: { savedLocations: SavedLocation[] }) {
+function SavedLocations(props: {
+  savedLocations: SavedLocation[];
+  removeLocation: (locationId: string) => void;
+  refetchLocation: (locationId: string) => void;
+}) {
   const { savedLocations } = props;
   console.log(savedLocations);
   if (!savedLocations || savedLocations.length === 0) {
@@ -35,8 +39,21 @@ function SavedLocations(props: { savedLocations: SavedLocation[] }) {
                   <td>{location.longitude}</td>
                   <td>{location.units}</td>
                   <td>
-                    <button className="refetch-savedlocations-button">Refetch</button>
-                    <button className="remove-savedlocations-button">Remove</button>
+                    <button
+                      className="refetch-savedlocations-button"
+                      onClick={() => props.refetchLocation(location.id)}
+                    >
+                      Refetch
+                    </button>
+                    <button
+                      className="remove-savedlocations-button"
+                      onClick={() => {
+                        console.log(location.id);
+                        props.removeLocation(location.id);
+                      }}
+                    >
+                      Remove
+                    </button>
                   </td>
                 </tr>
               ))}

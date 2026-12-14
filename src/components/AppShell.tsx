@@ -10,6 +10,8 @@ export default function AppShell(props: {
   setSearchRequest: (request: { id: string; city: string; units: 'metric' | 'imperial' }) => void;
   savedLocations: SavedLocation[];
   saveToSavedLocations: (location: SavedLocation) => void;
+  refetchLocation: (locationId: string) => void;
+  removeSavedLocation: (locationId: string) => void;
   weatherdata: {
     name: string;
     latitude: number;
@@ -60,7 +62,11 @@ export default function AppShell(props: {
           saveToSavedLocations={props.saveToSavedLocations}
           result={props.weatherdata}
         />
-        <SavedLocations savedLocations={props.savedLocations} />
+        <SavedLocations
+          refetchLocation={props.refetchLocation}
+          removeLocation={props.removeSavedLocation}
+          savedLocations={props.savedLocations}
+        />
       </main>
     </div>
   );
