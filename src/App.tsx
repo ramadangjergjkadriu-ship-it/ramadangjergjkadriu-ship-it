@@ -129,7 +129,6 @@ export function App() {
   } else {
     hydrationComplete = false;
   }
-  //•	Saving: saveToSavedLocations dispatches a SavedLocation, but the add action requires an AddLocationPayload with weather guaranteed to exist. Make the save callback accept only a successful search result, or otherwise ensure weather is present before dispatch.
 
   const saveToSavedLocations = (location: AddLocationPayload) => {
     if (!location.weather) {
