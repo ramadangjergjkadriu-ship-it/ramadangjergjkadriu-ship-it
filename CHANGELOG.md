@@ -575,3 +575,131 @@
 - **Decision & justification:** The student chose `SavedLocation` because the app is one system, so reusing its data is good.
 - **Concepts explained:** Reusing the type means search results have `id` and `status` before they are saved.
 - **TODO:** None for the search result type.
+
+## 2026-12-13 — Search failure state ownership
+
+- **Did:** Chose to dispatch search failures into reducer state so the UI can render the error; no code changed.
+- **Options considered:** Dispatch the failure into reducer state, or let the search effect own and render a separate error state; considered where the UI reads failure state and how to avoid reporting the same failure twice.
+- **Decision & justification:** The student chose dispatch because “we will render when its like that.”
+- **Concepts explained:** If dispatch is the single error-reporting path, the request helper should not also throw after dispatching the same failure; the effect may still catch unexpected errors and dispatch them once.
+- **TODO:** Align reducer action names and payload shape, then ensure each failure reaches the reducer exactly once.
+
+## 2026-12-13 — Search request state
+
+- **Did:** Chose a submitted-search request object with city, units, and a request identifier to trigger the search effect; no implementation changed.
+- **Options considered:** Store one request object with a changing identifier, or maintain separate submitted city/units state and force repeated identical searches to retrigger. Considered separation from editable input state and how identical submissions rerun.
+- **Decision & justification:** The student chose the request object because “state is easier to handle using useState.”
+- **Concepts explained:** A request identifier distinguishes repeated submissions with identical query values; the effect can watch the submitted request while inputs remain controlled independently.
+- **TODO:** Define request object shape and connect form submission to it, then implement the effect with stale-request cleanup.
+
+## 2026-12-13 — Search request identifier type
+
+- **Did:** Chose a unique string as the search request identifier; no implementation changed.
+- **Options considered:** A numeric incrementing counter or a unique string; considered creating an identifier at submit time and using it to distinguish repeated requests.
+- **Decision & justification:** The student chose a unique string because the submit handler will create it with `crypto.randomUUID()`.
+- **Concepts explained:** The identifier represents a search submission, not the city itself; it must differ across submissions even when city and units are identical.
+- **TODO:** Define how to create the unique ID in the submit handler and add it to the request object.
+
+## 2026-12-13 — Separate current search state
+
+- **Did:** Chose to keep the current search result, loading status, and error in `useState`, separate from the saved-locations reducer; no implementation changed.
+- **Options considered:** Put current-search state in `LocationsState` with dedicated actions, or keep it in separate component state; considered independent search and per-location refetch lifecycles.
+- **Decision & justification:** The student chose `useState` because “we talked already about this useState is good enough.” This supersedes the earlier choice to dispatch search failures into the saved-locations reducer.
+- **Concepts explained:** Search result/error state and saved-location/refetch state can have separate owners; the search effect can update its local state while the reducer handles the saved collection.
+- **TODO:** This choice was superseded on 2026-12-13; follow the later decision to keep search state in the reducer.
+
+## 2026-12-13 — Keep search lifecycle in the reducer
+
+- **Did:** Reversed the earlier separate-`useState` choice and chose to manage the current search lifecycle in the existing reducer; no implementation changed.
+- **Options considered:** Keep current search result/loading/error in `useState`, or manage it in the existing saved-locations reducer with search-specific state and actions.
+- **Decision & justification:** The student chose the reducer for search too “since we worked on the reducer.”
+- **Concepts explained:** Search state should be separate from the saved locations array inside the reducer state, even though both are managed by the same reducer; search request IDs can protect against stale completions.
+- **TODO:** Choose the search state shape and action transitions before implementing the reducer integration.
+
+## 2026-12-13 — Nested search state shape
+
+- **Did:** Chose a nested `search` object inside `LocationsState` to group request ID, status, result, and error; no code changed.
+- **Options considered:** Put search fields in a nested object, or keep them as separate top-level reducer-state fields; considered how related state updates stay together.
+- **Decision & justification:** The student chose the nested object “because those values are related to each other.”
+- **Concepts explained:** Grouping the lifecycle fields makes the search state transitions explicit and keeps them distinct from the saved locations collection.
+- **TODO:** Decide the search status values and which actions update request ID, result, and error.
+
+## 2026-12-13 — Search lifecycle statuses
+
+- **Did:** Chose `idle | loading | success | error` for the nested search status; no code changed.
+- **Options considered:** Use overall lifecycle statuses, or expose separate geocoding and forecast loading stages; considered what progress detail the UI needs to present.
+- **Decision & justification:** The student chose `idle | loading | success | error`.
+- **Concepts explained:** A single loading state describes the whole search without exposing its internal request stages.
+- **TODO:** Decide which search actions and payloads transition these fields, including how a new request clears prior result/error.
+
+## 2026-12-13 — Clear old result on new search
+
+- **Did:** Chose to clear the previous successful search result when a new search starts; no code changed.
+- **Options considered:** Keep the prior result visible during loading, or clear it at request start; considered whether old weather could be mistaken for the new query’s result.
+- **Decision & justification:** The student chose to clear the result when the new request starts.
+- **Concepts explained:** A search-start transition should set the request ID and loading status, clear the old result, and clear the previous error.
+- **TODO:** Define search action types and payloads, then implement the typed reducer transitions.
+
+## 2026-12-13 — Search reducer action style
+
+- **Did:** Chose one general search-update action carrying a request ID and fields to update; no code changed.
+- **Options considered:** Three explicit start/success/failure actions, or one general update action; considered transition clarity, request-ID handling, and preventing invalid state combinations.
+- **Decision & justification:** The student chose one general update action because it “sounds like a smooth solution.”
+- **Concepts explained:** A broad partial-update payload is flexible but can allow status/result/error combinations the lifecycle should not produce; the reducer should validate the request ID and preserve invariants.
+- **TODO:** Define the exact allowed update payload(s), required fields by status, and stale-request behavior before implementing.
+
+## 2026-12-13 — Strict search update payloads
+
+- **Did:** Chose strict, status-specific payload shapes for the general search-update action; no implementation changed.
+- **Options considered:** Allow a flexible partial payload, or require the complete fields appropriate to each search status.
+- **Decision & justification:** The student chose strict payloads “because each payload should contain a render change full data to be allowed.”
+- **Concepts explained:** Status-specific payloads can require a result for success, an error for failure, and neither for loading/idle, preventing incomplete transitions.
+- **TODO:** Specify each status's required fields and whether completion IDs must match the currently active search request.
+
+## 2026-12-13 — Ignore stale search completions
+
+- **Did:** Chose to ignore search success/error updates unless their request ID matches the active search request; no code changed.
+- **Options considered:** Apply any completion, or guard completion actions by matching the active request ID.
+- **Decision & justification:** The student chose to require matching IDs so older requests cannot overwrite the latest search state.
+- **Concepts explained:** The reducer’s active request ID acts as a stale-response guard even when effects also mark outdated work as no longer current.
+- **TODO:** Confirm loading action behavior for assigning the active ID and whether an `idle` update is needed.
+
+## 2026-12-13 — Search idle state
+
+- **Did:** Chose `idle` as the initial search state only; no code changed.
+- **Options considered:** Allow an action to return search to idle, or use idle only before the first request and transition through loading/success/error afterward.
+- **Decision & justification:** The student chose idle only for initial state.
+- **Concepts explained:** Since there is no reset-to-idle behavior, the search update action needs only loading, success, and error variants.
+- **TODO:** Decide whether loading always sets the active request ID and clears the previous result/error.
+
+## 2026-12-13 — Search loading transition
+
+- **Did:** Chose for a loading update to set the active request ID and clear the previous result and error; no code changed.
+- **Options considered:** Start loading while retaining the previous result/error, or assign the new request ID and clear both before requesting; considered clarity and preventing stale display.
+- **Decision & justification:** The student chose to always set the new active request ID and clear the prior result/error when loading begins.
+- **Concepts explained:** The loading transition establishes which request is authoritative; completion actions compare their IDs against that value.
+- **TODO:** Define the exact search result type and implement the typed state/action model.
+
+## 2026-12-14 — Local-storage setter function-value limitation
+
+- **Did:** Accepted that the generic setter interprets function arguments as updater callbacks; no code changed.
+- **Options considered:** Keep one React-style setter with updater support, accepting that function-valued data cannot be set directly, or provide separate direct-value and updater methods. Considered the app's required data and the `docs/hooks.md` Custom Hooks guidance.
+- **Decision & justification:** The student accepts the limitation if it still supports what the app needs.
+- **Concepts explained:** The current caller stores saved-location arrays, not functions; separating the APIs would remove the ambiguity if function values become necessary.
+- **TODO:** Verify the app's current storage usage against this limitation.
+
+## 2026-12-14 — Automatic search on input changes
+
+- **Did:** Accepted that changing the city or units starts a search through the `AppShell` effect; no code changed.
+- **Options considered:** Start searches as city/units change, or start a search only when the form is submitted. Considered when users expect network requests to begin and how request creation is triggered.
+- **Decision & justification:** Declined by student — accepted automatic searching on city/units changes but gave no reason. Justification still owed.
+- **Concepts explained:** An effect watching form state runs after those values change; a submit callback is a separate event-driven trigger.
+- **TODO:** Confirm whether form submission should also remain as a trigger.
+
+## 2026-12-14 — Use the geocoder's canonical city name
+
+- **Did:** Chose to use the first geocoding result's full city name rather than the abbreviated search text for the displayed/saved location; no source code changed.
+- **Options considered:** Keep the user's query as the result name, or carry the geocoder's returned name with the coordinates and weather. Considered avoiding saved names such as `pri` for Pristina.
+- **Decision & justification:** The student wants the saved location to use the full city name, not the partial query (for example, `Pristina` rather than `pri`).
+- **Concepts explained:** The geocoder result can provide a canonical display name; it needs to travel through `_search` to the result object.
+- **TODO:** Update the `_search` result type and both cache/fetch return paths to preserve the geocoder name.

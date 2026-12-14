@@ -4,12 +4,13 @@ import {
   initialLocationsState,
   isSavedLocationArray,
 } from './App.functions';
+import { type SavedLocation } from './App.types';
 import { useLocalStorage } from './App.hooks';
 
 import { type Units } from './App.types';
 import LocalStorageErrorPage from './components/LocalStorageErrorPage';
 import AppShell from './components/AppShell';
-
+import { type AddLocationPayload } from './App.types';
 const geocode = async (query: string) => {
   const res = await fetch(
     `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}`,
@@ -18,14 +19,19 @@ const geocode = async (query: string) => {
     throw new Error('Geocoding failed');
   }
   const data = await res.json();
-  if (data.length === 0) {
+  if (data.results.length === 0) {
     throw new Error('No matches found');
   }
-  return { latitude: data[0].latitude, longitude: data[0].longitude };
+  return {
+    latitude: data.results[0].latitude,
+    longitude: data.results[0].longitude,
+    name: data.results[0].name,
+  };
 };
-const cache = async (latitude: number, longitude: number) => {
-  const cacheKey = `weather-${latitude}-${longitude}`;
-  const cachedData = localStorage.getItem(cacheKey);
+
+const cache = async (latitude: number, longitude: number, units: Units) => {
+  const cacheKey = `weather-${latitude}-${longitude}-${units}`;
+  const cachedData = sessionStorage.getItem(cacheKey);
   if (cachedData) {
     const parsedData = JSON.parse(cachedData);
     const isStale = Date.now() - parsedData.fetchedAt > 600000; // 10 minutes
@@ -36,60 +42,86 @@ const cache = async (latitude: number, longitude: number) => {
   return null;
 };
 
-const _search = async (city: string, units: Units, isCurrent: () => boolean) => {
+const _search = async (
+  city: string,
+  units: Units,
+  isCurrent: () => boolean,
+): Promise<{
+  name: string;
+  latitude: number;
+  longitude: number;
+  data: NonNullable<SavedLocation['weather']>;
+} | null> => {
   const query = `${city}`;
-  // translate to await async
+  const temperatureUnit = units === 'metric' ? 'celsius' : 'fahrenheit';
   if (isCurrent()) {
-    const { latitude, longitude } = await geocode(query);
-    const cachedData = await cache(latitude, longitude);
+    const { name, latitude, longitude } = await geocode(query);
+    if (!isCurrent()) return null;
+
+    const cachedData = await cache(latitude, longitude, units);
+    if (!isCurrent()) return null;
+
     if (cachedData) {
-      console.log('Using cached data:', cachedData);
+      return { name, latitude, longitude, data: cachedData };
     } else {
       const forecastData = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=${units}`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=${temperatureUnit}`,
       );
-      const resForecast = await forecastData.json();
-
-      if (!resForecast) {
-        dispatch({ type: 'FETCH_ERROR', payload: new Error('Forecast fetch failed') });
+      if (!isCurrent()) return null;
+      if (!forecastData.ok) {
         throw new Error('Forecast fetch failed');
       }
+
+      const resForecast = await forecastData.json();
+      if (!isCurrent()) return null;
       if (!resForecast.current_weather) {
-        dispatch({ type: 'FETCH_ERROR', payload: new Error('No current weather data found') });
         throw new Error('No current weather data found');
       }
-      if (!resForecast.current_weather.temp) {
-        dispatch({ type: 'FETCH_ERROR', payload: new Error('No temperature data found') });
+      if (typeof resForecast.current_weather.temperature !== 'number') {
         throw new Error('No temperature data found');
       }
-      if (!resForecast.current_weather.weathercode) {
-        dispatch({ type: 'FETCH_ERROR', payload: new Error('No weather code data found') });
+      if (typeof resForecast.current_weather.weathercode !== 'number') {
         throw new Error('No weather code data found');
       }
 
-      if (!resForecast.ok && !resForecast.current_weather && resForecast.current_weather !== 0) {
-        dispatch({ type: 'FETCH_ERROR', payload: new Error('Forecast fetch failed') });
-        throw new Error('Forecast fetch failed');
-      }
+      const temperatureC =
+        units === 'metric'
+          ? resForecast.current_weather.temperature
+          : ((resForecast.current_weather.temperature - 32) * 5) / 9;
+      const dataToCache = {
+        temperature: resForecast.current_weather.temperature,
+        fetchedAt: Date.now(),
+        tempC: temperatureC,
+        code: resForecast.current_weather.weathercode,
+      };
 
-      const forecast = await resForecast.json();
-      const dataToCache = { ...forecast.current_weather, fetchedAt: Date.now() };
-      localStorage.setItem(`weather-${latitude}-${longitude}`, JSON.stringify(dataToCache));
-      // •	Both paths need to return/apply a search result: cache hits currently only log. Check isCurrent() after each await before updating UI or cache.
-      dispatch({ type: 'FETCH_SUCCESS', payload: { latitude, longitude, data: dataToCache } });
+      sessionStorage.setItem(
+        `weather-${latitude}-${longitude}-${units}`,
+        JSON.stringify(dataToCache),
+      );
+      return { name, latitude, longitude, data: cachedData };
     }
   }
 };
 
 export function App() {
-  const [city, setCity] = useState<string>('');
-  const [units, setUnits] = useState<Units>('metric');
+  const [searchRequest, setSearchRequest] = useState<{
+    id: string;
+    city: string;
+    units: Units;
+  } | null>(null);
+  const [city, setCity_] = useState<string>('');
+  const [units, setUnits_] = useState<Units>('metric');
+  const onCityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCity_(e.target.value);
+  };
+  const onUnitsChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setUnits_(e.target.value as 'metric' | 'imperial');
+  };
   const [locationsState, dispatch] = useReducer(savedLocationsReducer, initialLocationsState);
-  const [snapshotValue, _, lsStorageError, retry, __] = useLocalStorage<SavedLocation[]>(
-    'savedLocations',
-    [],
-    isSavedLocationArray,
-  );
+  const [snapshotValue, setStoredLocations, lsStorageError, retry, status] = useLocalStorage<
+    SavedLocation[]
+  >('savedLocations', [], isSavedLocationArray);
   const storedLocations = snapshotValue;
   let hydrationComplete = false;
   if (status === 'ready' && locationsState.firstHydration) {
@@ -97,6 +129,16 @@ export function App() {
   } else {
     hydrationComplete = false;
   }
+  //•	Saving: saveToSavedLocations dispatches a SavedLocation, but the add action requires an AddLocationPayload with weather guaranteed to exist. Make the save callback accept only a successful search result, or otherwise ensure weather is present before dispatch.
+
+  const saveToSavedLocations = (location: AddLocationPayload) => {
+    if (!location.weather) {
+      console.error('Cannot save location without weather data');
+      return;
+    }
+    dispatch({ type: 'add', location });
+  };
+
   useEffect(() => {
     if (hydrationComplete) {
       setStoredLocations(locationsState.locations);
@@ -120,10 +162,74 @@ export function App() {
       }
     }
   }, [storedLocations, status, lsStorageError, locationsState.firstHydration]);
+  useEffect(() => {
+    if (!searchRequest) return;
+
+    let isCurrent = true;
+    const requestId = searchRequest.id;
+
+    dispatch({
+      type: 'SEARCH_UPDATE',
+      payload: { requestId, status: 'loading' },
+    });
+
+    const performSearch = async () => {
+      try {
+        const result = await _search(searchRequest.city, searchRequest.units, () => isCurrent);
+        if (!result) return null;
+        if (!isCurrent) return null;
+
+        dispatch({
+          type: 'SEARCH_UPDATE',
+          payload: {
+            requestId,
+            status: 'success',
+            result: {
+              id: crypto.randomUUID(),
+              name: result.name,
+              latitude: result.latitude,
+              longitude: result.longitude,
+              units: searchRequest.units,
+              weather: result.data,
+              status: 'success',
+            },
+          },
+        });
+      } catch (error) {
+        if (!isCurrent) return null;
+
+        dispatch({
+          type: 'SEARCH_UPDATE',
+          payload: {
+            requestId,
+            status: 'error',
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+        });
+      }
+    };
+
+    void performSearch();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [searchRequest, dispatch]);
 
   if (lsStorageError) {
     return <LocalStorageErrorPage retry={retry} lsStorageError={lsStorageError} />;
   }
-
-  return <AppShell city={city} units={units} onCityChange={setCity} onUnitsChange={setUnits} />;
+  console.log('locationsState.locations', locationsState.locations);
+  return (
+    <AppShell
+      savedLocations={locationsState.locations}
+      saveToSavedLocations={saveToSavedLocations}
+      weatherdata={locationsState.search.result}
+      city={city}
+      units={units}
+      onCityChange={onCityChange}
+      onUnitsChange={onUnitsChange}
+      setSearchRequest={setSearchRequest}
+    />
+  );
 }

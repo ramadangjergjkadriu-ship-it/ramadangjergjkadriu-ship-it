@@ -32,7 +32,9 @@ function readSnapshot<T>(
     return { value: initialValue, status: 'error', error };
   }
 }
-
+function isUpdater<T>(value: T | ((previousValue: T) => T)): value is (previousValue: T) => T {
+  return typeof value === 'function';
+}
 function setValueCallbackFunction<T>(
   value: T | ((previousValue: T) => T),
   key: string,
@@ -41,8 +43,7 @@ function setValueCallbackFunction<T>(
 ): void {
   try {
     const currentValue = snapshotRef.current.value;
-    const nextValue = typeof value === 'function' ? value(currentValue) : value;
-
+    const nextValue = isUpdater(value) ? value(currentValue) : value;
     if (typeof window !== 'undefined') {
       const serialized = JSON.stringify(nextValue);
       if (serialized === undefined) {

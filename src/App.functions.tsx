@@ -1,4 +1,4 @@
-import { type LocationsState, type Action } from './App.types';
+import { type LocationsState, type SavedLocation, type Action } from './App.types';
 
 const normalizeName = (name: string) =>
   name
@@ -7,12 +7,16 @@ const normalizeName = (name: string) =>
     .normalize('NFD')
     .replaceAll(/[\u0300-\u036F]/gu, '');
 export const initialLocationsState: LocationsState = {
+  search: { requestId: null, status: 'idle', result: null, error: null },
   locations: [],
   activeRequestIds: {},
   nextRequestId: 0,
 };
 
-function addCase(state: LocationsState, action: Action) {
+function addCase(
+  state: LocationsState,
+  action: Extract<Action, { type: 'add'; location: Omit<SavedLocation, 'status'> }>,
+): LocationsState {
   const isDuplicate = state.locations.some(
     (loc) =>
       normalizeName(loc.name) === normalizeName(action.location.name) &&
@@ -24,22 +28,21 @@ function addCase(state: LocationsState, action: Action) {
       locations: state.locations.map((loc) =>
         normalizeName(loc.name) === normalizeName(action.location.name) &&
         loc.units === action.location.units
-          ? { ...action.location, id: loc.id, status: 'success', error: undefined }
+          ? { ...action.location, id: loc.id, status: 'success' as const }
           : loc,
       ),
     };
   }
+
   return {
     ...state,
-    locations: state.locations.map((loc) =>
-      normalizeName(loc.name) === normalizeName(action.location.name) &&
-      loc.units === action.location.units
-        ? { ...action.location, id: loc.id, status: 'success', error: undefined }
-        : loc,
-    ),
+    locations: [...state.locations, { ...action.location, status: 'success' as const }],
   };
 }
-function refetchStartedCase(state: LocationsState, action: Action) {
+function refetchStartedCase(
+  state: LocationsState,
+  action: Extract<Action, { type: 'refetch-started' }>,
+) {
   if (!state.locations.some((loc) => loc.id === action.id)) {
     return state;
   }
@@ -48,7 +51,7 @@ function refetchStartedCase(state: LocationsState, action: Action) {
   return {
     ...state,
     locations: state.locations.map((loc) =>
-      loc.id === action.id ? { ...loc, status: 'loading', error: undefined } : loc,
+      loc.id === action.id ? { ...loc, status: 'loading' as const, error: undefined } : loc,
     ),
     nextRequestId: requestId,
     activeRequestIds: {
@@ -57,7 +60,10 @@ function refetchStartedCase(state: LocationsState, action: Action) {
     },
   };
 }
-function refetchSuccededCase(state: LocationsState, action: Action) {
+function refetchSuccededCase(
+  state: LocationsState,
+  action: Extract<Action, { type: 'refetch-succeeded' }>,
+) {
   if (state.activeRequestIds[action.id] !== action.requestId) {
     return state;
   }
@@ -69,13 +75,17 @@ function refetchSuccededCase(state: LocationsState, action: Action) {
     ...state,
     locations: state.locations.map((loc) =>
       loc.id === action.id
-        ? { ...loc, status: 'success', weather: action.weather, error: undefined }
+        ? { ...loc, status: 'success' as const, weather: action.weather, error: undefined }
         : loc,
     ),
     activeRequestIds,
   };
 }
-function refetchFailedCase(state: LocationsState, action: Action) {
+
+function refetchFailedCase(
+  state: LocationsState,
+  action: Extract<Action, { type: 'refetch-failed' }>,
+) {
   if (state.activeRequestIds[action.id] !== action.requestId) {
     return state;
   }
@@ -86,12 +96,12 @@ function refetchFailedCase(state: LocationsState, action: Action) {
   return {
     ...state,
     locations: state.locations.map((loc) =>
-      loc.id === action.id ? { ...loc, status: 'error', error: action.error } : loc,
+      loc.id === action.id ? { ...loc, status: 'error' as const, error: action.error } : loc,
     ),
     activeRequestIds,
   };
 }
-function removeCase(state: LocationsState, action: Action) {
+function removeCase(state: LocationsState, action: Extract<Action, { type: 'remove' }>) {
   const activeRequestIds = { ...state.activeRequestIds };
   delete activeRequestIds[action.id];
 
@@ -106,38 +116,6 @@ function removeCase(state: LocationsState, action: Action) {
     activeRequestIds,
   };
 }
-
-const fetchErrorCase = (state: LocationsState, action: Action) => {
-  if (action.type === 'FETCH_ERROR') {
-    return {
-      ...state,
-      locations: state.locations.map((loc) => ({
-        ...loc,
-        status: 'error',
-        error: action.payload.message,
-      })),
-    };
-  }
-};
-function fetchSuccessCase(state: LocationsState, action: Action) {
-  if (action.type === 'FETCH_SUCCESS') {
-    const { latitude, longitude, data } = action.payload;
-    return {
-      ...state,
-      locations: state.locations.map((loc) => {
-        if (loc.latitude === latitude && loc.longitude === longitude) {
-          return {
-            ...loc,
-            status: 'success',
-            weather: data,
-            error: undefined,
-          };
-        }
-        return loc;
-      }),
-    };
-  }
-}
 function savedLocationsReducer(state: LocationsState, action: Action) {
   switch (action.type) {
     case 'add':
@@ -150,10 +128,48 @@ function savedLocationsReducer(state: LocationsState, action: Action) {
       return refetchFailedCase(state, action);
     case 'remove':
       return removeCase(state, action);
-    case 'FETCH-ERROR':
-      return fetchErrorCase(state, action);
-    case 'FETCH_SUCCESS':
-      return fetchSuccessCase(state, action);
+
+    case 'SEARCH_UPDATE': {
+      const update = action.payload;
+
+      if (update.status === 'loading') {
+        return {
+          ...state,
+          search: {
+            requestId: update.requestId,
+            status: 'loading' as const,
+            result: null,
+            error: null,
+          },
+        };
+      }
+
+      if (state.search.requestId !== update.requestId) {
+        return state;
+      }
+
+      if (update.status === 'success') {
+        return {
+          ...state,
+          search: {
+            ...state.search,
+            status: 'success' as const,
+            result: update.result,
+            error: null,
+          },
+        };
+      }
+
+      return {
+        ...state,
+        search: {
+          ...state.search,
+          status: 'error' as const,
+          result: null,
+          error: update.error,
+        },
+      };
+    }
     case 'hydrate':
       return {
         ...state,

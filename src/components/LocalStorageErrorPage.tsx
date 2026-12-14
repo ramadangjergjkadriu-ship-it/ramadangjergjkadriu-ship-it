@@ -1,4 +1,4 @@
-export default function LocalStorageErrorPage(props) {
+export default function LocalStorageErrorPage(props: { lsStorageError: Error; retry: () => void }) {
   return (
     <div className="app-shell">
       <header className="app-header">

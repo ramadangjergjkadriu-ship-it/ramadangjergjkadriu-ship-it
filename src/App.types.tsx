@@ -40,12 +40,10 @@ export type Action =
   | { type: 'hydrate-empty' }
   | { type: 'setError'; id: string; error: string }
   | { type: 'clearError'; id: string }
-  | {
-      type: 'FETCH_SUCCESS';
-      payload: { latitude: number; longitude: number; data: NonNullable<SavedLocation['weather']> };
-    }
-  | { type: 'FETCH_ERROR'; payload: Error };
+  | { type: 'SEARCH_UPDATE'; payload: SearchUpdate };
+
 export interface LocationsState {
+  search: SearchState;
   locations: SavedLocation[];
   activeRequestIds: Partial<Record<string, number>>;
   nextRequestId: number;
@@ -59,3 +57,15 @@ export type Snapshot<T> = {
 };
 
 export type StorageStatus = 'loading' | 'ready' | 'error';
+
+export type SearchState = {
+  requestId: string | null;
+  status: 'idle' | 'loading' | 'success' | 'error';
+  result: SavedLocation | null;
+  error: string | null;
+};
+
+export type SearchUpdate =
+  | { requestId: string; status: 'loading' }
+  | { requestId: string; status: 'success'; result: SavedLocation }
+  | { requestId: string; status: 'error'; error: string };

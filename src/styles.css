@@ -177,3 +177,36 @@ main {
     min-width: 120px;
   }
 }
+
+.refetch-savedlocations-button {
+  margin-top: 12px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: #397da6;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.remove-savedlocations-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: #e74c3c;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+table > thead {
+  background-color: #f2f2f2;
+}
+table > thead > tr > th {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
