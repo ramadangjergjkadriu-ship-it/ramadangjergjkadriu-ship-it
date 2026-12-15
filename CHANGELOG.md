@@ -719,3 +719,47 @@
 - **Decision & justification:** Declined — chose handler-generated UUIDs but gave no reason. Justification still owed.
 - **Concepts explained:** Reducers should stay pure; the same request ID must be stored at start and checked on success/failure.
 - **TODO:** Pass the handler-generated ID in `refetch-started`, store it in reducer state, and use it in the row effect’s completion actions.
+
+## 2026-12-15 — SearchPanel test approach
+
+- **Did:** Chose to test that the search controls render and their callbacks fire; no test code changed.
+- **Options considered:** Test visible controls and callback behavior, or test controlled-state updates through a stateful harness. For interactions, use `fireEvent` or `userEvent`.
+- **Decision & justification:** I’ll test visible controls and callback behavior, and keep `fireEvent` because I already started with it.
+- **Concepts explained:** Tests can focus on the component’s visible behavior and whether user interactions invoke its callbacks.
+- **TODO:** Correct the test to use Vitest mocks and match the rendered labels.
+
+## 2026-12-15 — AppShell render test
+
+- **Did:** Chose a basic render test for `AppShell`; no test code changed.
+- **Options considered:** Test visible dashboard rendering or test search submission and its request callback.
+- **Decision & justification:** I’ll test that `AppShell` renders because I want to start building coverage.
+- **Concepts explained:** A render test checks user-visible output; it does not verify submission behavior.
+- **TODO:** Write the render test with valid props and assert the dashboard heading.
+
+## 2026-12-15 — App form interaction test
+
+- **Did:** Chose to test changing the city and units through the `App` form.
+- **Options considered:** Test initial render, form interaction, or the full search flow with mocked network requests.
+- **Decision & justification:** I chose form interaction because that’s functionality.
+- **Concepts explained:** A focused interaction test checks that controlled form values respond to user input.
+
+## 2026-12-15 — Repair broad unit tests
+
+- **Did:** Chose to repair the existing broad reducer and local-storage hook tests rather than simplify them; no test code changed yet.
+- **Options considered:** Repair existing cases or replace them with narrower tests against supported public behavior. Considered retaining test coverage versus improving maintainability incrementally; reading: `docs/README.md` → Testing strategy.
+- **Decision & justification:** Declined — chose to repair the current broad tests but gave no reason. Justification still owed.
+- **Concepts explained:** TypeScript test fixtures and mocks must match the real action/type signatures; tests should exercise actual exported APIs.
+- **TODO:** Fix the test imports/types and `App.tsx` refetch callback signature; rerun the build and tests.
+
+## 2026-12-15 — Broad test repair completed
+
+- **Did:** Repaired reducer test fixtures and expected transitions, isolated localStorage tests and corrected retry setup; updated reducer error transitions so errors are scoped to the matching location. Added `ł` normalization for the existing name-normalization case. Validation: `pnpm build` passed and `pnpm test` passed (62 tests).
+- **Options considered:** Retain and repair the broad tests or replace them with narrower tests of supported behavior; retained them to preserve their existing reducer and hook coverage. Reading: `docs/README.md` → Testing strategy.
+- **Decision & justification:** Declined — chose to repair the current broad tests but gave no reason. Justification still owed.
+- **Concepts explained:** Discriminated action types keep fixtures aligned with reducer APIs; retry tests need a valid persisted value before expecting recovery; test storage must be isolated between cases.
+- **TODO:** The rationale for repairing the broad tests is still owed.
+- **TODO:** Write the interaction test using the project’s chosen event helper.
+
+## 2026-12-15 — Note
+
+- **Note:** The standalone App interaction-test TODO was present below the repair entry and was retained without alteration.

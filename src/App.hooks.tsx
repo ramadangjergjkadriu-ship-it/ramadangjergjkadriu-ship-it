@@ -3,9 +3,10 @@ import { type Snapshot } from './App.types';
 import * as React from 'react';
 
 // Use useLayoutEffect on client, fallback to useEffect during SSR to avoid warnings
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+export const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-function readSnapshot<T>(
+export function readSnapshot<T>(
   key: string,
   initialValue: T,
   validate: (data: unknown) => data is T,
@@ -32,10 +33,12 @@ function readSnapshot<T>(
     return { value: initialValue, status: 'error', error };
   }
 }
-function isUpdater<T>(value: T | ((previousValue: T) => T)): value is (previousValue: T) => T {
+export function isUpdater<T>(
+  value: T | ((previousValue: T) => T),
+): value is (previousValue: T) => T {
   return typeof value === 'function';
 }
-function setValueCallbackFunction<T>(
+export function setValueCallbackFunction<T>(
   value: T | ((previousValue: T) => T),
   key: string,
   commitSnapshot: (next: Snapshot<T>) => void,
@@ -62,7 +65,7 @@ function setValueCallbackFunction<T>(
   }
 }
 
-function parseAndValidateCallbackFunction<T>(
+export function parseAndValidateCallbackFunction<T>(
   rawValue: string | null,
   fallback: T,
   key: string,
@@ -78,7 +81,11 @@ function parseAndValidateCallbackFunction<T>(
   return parsed;
 }
 
-function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unknown) => data is T) {
+export function useLocalStorage<T>(
+  key: string,
+  initialValue: T,
+  validate: (data: unknown) => data is T,
+) {
   const [snapshot, setSnapshot] = useState<Snapshot<T>>({
     value: initialValue,
     status: 'loading',
@@ -141,5 +148,3 @@ function useLocalStorage<T>(key: string, initialValue: T, validate: (data: unkno
   }, [key, commitSnapshot]);
   return [snapshot.value, setValue, snapshot.error, retry, snapshot.status] as const;
 }
-
-export { useLocalStorage };

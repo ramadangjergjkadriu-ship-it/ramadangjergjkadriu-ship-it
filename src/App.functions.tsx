@@ -1,9 +1,10 @@
 import { type LocationsState, type SavedLocation, type Action } from './App.types';
 
-const normalizeName = (name: string) =>
+export const normalizeName = (name: string) =>
   name
     .trim()
     .toLowerCase()
+    .replaceAll('ł', 'l')
     .normalize('NFD')
     .replaceAll(/[\u0300-\u036F]/gu, '');
 export const initialLocationsState: LocationsState = {
@@ -12,7 +13,7 @@ export const initialLocationsState: LocationsState = {
   activeRequestIds: {},
 };
 
-function addCase(
+export function addCase(
   state: LocationsState,
   action: Extract<Action, { type: 'add'; location: Omit<SavedLocation, 'status'> }>,
 ): LocationsState {
@@ -38,7 +39,7 @@ function addCase(
     locations: [...state.locations, { ...action.location, status: 'success' as const }],
   };
 }
-function refetchStartedCase(
+export function refetchStartedCase(
   state: LocationsState,
   action: Extract<Action, { type: 'refetch-started' }>,
 ) {
@@ -58,7 +59,7 @@ function refetchStartedCase(
     },
   };
 }
-function refetchSuccededCase(
+export function refetchSuccededCase(
   state: LocationsState,
   action: Extract<Action, { type: 'refetch-succeeded' }>,
 ) {
@@ -80,7 +81,7 @@ function refetchSuccededCase(
   };
 }
 
-function refetchFailedCase(
+export function refetchFailedCase(
   state: LocationsState,
   action: Extract<Action, { type: 'refetch-failed' }>,
 ) {
@@ -90,7 +91,7 @@ function refetchFailedCase(
   const activeRequestIds = { ...state.activeRequestIds };
 
   delete activeRequestIds[action.id];
-
+  console.log(state);
   return {
     ...state,
     locations: state.locations.map((loc) =>
@@ -99,7 +100,7 @@ function refetchFailedCase(
     activeRequestIds,
   };
 }
-function removeCase(state: LocationsState, action: Extract<Action, { type: 'remove' }>) {
+export function removeCase(state: LocationsState, action: Extract<Action, { type: 'remove' }>) {
   const activeRequestIds = { ...state.activeRequestIds };
   delete activeRequestIds[action.id];
   return {
@@ -113,7 +114,7 @@ function removeCase(state: LocationsState, action: Extract<Action, { type: 'remo
     activeRequestIds,
   };
 }
-function savedLocationsReducer(state: LocationsState, action: Action) {
+export function savedLocationsReducer(state: LocationsState, action: Action) {
   switch (action.type) {
     case 'add':
       return addCase(state, action);
@@ -182,14 +183,16 @@ function savedLocationsReducer(state: LocationsState, action: Action) {
       return {
         ...state,
         locations: state.locations.map((loc) =>
-          loc.id === action.id ? { ...loc, error: undefined } : loc,
+          loc.id === action.id ? { ...loc, status: 'idle' as const, error: undefined } : loc,
         ),
       };
     }
     case 'setError': {
       return {
         ...state,
-        locations: state.locations.map((loc) => ({ ...loc, error: action.error })),
+        locations: state.locations.map((loc) =>
+          loc.id === action.id ? { ...loc, status: 'error' as const, error: action.error } : loc,
+        ),
       };
     }
     default:
@@ -197,10 +200,10 @@ function savedLocationsReducer(state: LocationsState, action: Action) {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
-function isSavedLocation(item: unknown): item is SavedLocation {
+export function isSavedLocation(item: unknown): item is SavedLocation {
   if (!isRecord(item)) return false;
 
   if (typeof item !== 'object' || item === null) {
@@ -232,7 +235,6 @@ function isSavedLocation(item: unknown): item is SavedLocation {
   );
 }
 
-function isSavedLocationArray(value: unknown): value is SavedLocation[] {
+export function isSavedLocationArray(value: unknown): value is SavedLocation[] {
   return Array.isArray(value) && value.every((val) => isSavedLocation(val));
 }
-export { normalizeName, savedLocationsReducer, isSavedLocation, isSavedLocationArray };

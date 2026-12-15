@@ -1,5 +1,6 @@
 import { type SavedLocation } from '../App.types';
 import { SavedLocationRow } from './SavedLocationRow';
+
 interface SavedLocationsProps {
   savedLocations: SavedLocation[];
   activeRequestIds: Partial<Record<string, string>>;
@@ -11,6 +12,7 @@ interface SavedLocationsProps {
     isCurrent: () => boolean,
   ) => Promise<void>;
 }
+
 function SavedLocations(props: SavedLocationsProps) {
   const { savedLocations } = props;
   return (
@@ -19,15 +21,15 @@ function SavedLocations(props: SavedLocationsProps) {
       {savedLocations.length === 0 ? (
         <p>No saved locations.</p>
       ) : (
-        <ul>
-          <table>
-            <tbody>
-              <tr>
-                <td>Name</td>
-                <td>Latitude</td>
-                <td>Longitude</td>
-                <td>Units</td>
-                <td>actions</td>
+        <ul className="saved-locations-list">
+          <table className="saved-locations-table">
+            <tbody className="saved-locations-tbody">
+              <tr className="saved-locations-row">
+                <td className="saved-locations-cell">Name</td>
+                <td className="saved-locations-cell">Latitude</td>
+                <td className="saved-locations-cell">Longitude</td>
+                <td className="saved-locations-cell">Units</td>
+                <td className="saved-locations-cell">actions</td>
               </tr>
               {savedLocations.map((location: SavedLocation) => (
                 <SavedLocationRow
@@ -37,6 +39,8 @@ function SavedLocations(props: SavedLocationsProps) {
                   onRefetch={props.refetchLocation}
                   performRefetch={props.performRefetch}
                   removeLocation={props.removeLocation}
+                  error={location.error}
+                  loading={props.activeRequestIds[location.id] !== undefined}
                 />
               ))}
             </tbody>

@@ -19,7 +19,7 @@ const geocode = async (query: string) => {
     throw new Error('Geocoding failed');
   }
   const data = await res.json();
-  if (data.results.length === 0) {
+  if (!data.results || data.results.length === 0) {
     throw new Error('No matches found');
   }
   return {
@@ -54,16 +54,17 @@ const _search = async (
 } | null> => {
   const query = `${city}`;
   const temperatureUnit = units === 'metric' ? 'celsius' : 'fahrenheit';
-  if (isCurrent()) {
-    const { name, latitude, longitude } = await geocode(query);
-    if (!isCurrent()) return null;
+  try {
+    if (isCurrent()) {
+      const { name, latitude, longitude } = await geocode(query);
+      if (!isCurrent()) return null;
 
-    const cachedData = await cache(latitude, longitude, units);
-    if (!isCurrent()) return null;
+      const cachedData = await cache(latitude, longitude, units);
+      if (!isCurrent()) return null;
 
-    if (cachedData) {
-      return { name, latitude, longitude, data: cachedData };
-    } else {
+      if (cachedData) {
+        return { name, latitude, longitude, data: cachedData };
+      }
       const forecastData = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=${temperatureUnit}`,
       );
@@ -100,6 +101,12 @@ const _search = async (
         JSON.stringify(dataToCache),
       );
       return { name, latitude, longitude, data: dataToCache };
+    }
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(error.message, { cause: error });
+    } else {
+      throw new Error('An unknown error occurred');
     }
   }
   return null;
@@ -149,8 +156,7 @@ export function App() {
     async (location: SavedLocation, activeRequestId: string, isCurrent: () => boolean) => {
       try {
         const result = await _search(location.name, location.units, isCurrent);
-        if (!result) return;
-        if (!isCurrent()) return;
+        if (!result || !isCurrent()) return;
 
         dispatch({
           type: 'refetch-succeeded',
@@ -232,6 +238,8 @@ export function App() {
           },
         });
       } catch (error) {
+        console.log(isCurrent);
+
         if (!isCurrent) return null;
 
         dispatch({
@@ -267,8 +275,14 @@ export function App() {
   const removeSavedLocation = (locationId: string) => {
     dispatch({ type: 'remove', id: locationId });
   };
+  const weatherSearchLoading = locationsState.search.status === 'loading';
+  const weatherSearchError =
+    locationsState.search.status === 'error' ? locationsState.search.error : null;
+  console.log(locationsState);
   return (
     <AppShell
+      weatherSearchLoading={weatherSearchLoading}
+      weatherSearchError={weatherSearchError}
       savedLocations={locationsState.locations}
       saveToSavedLocations={saveToSavedLocations}
       removeSavedLocation={removeSavedLocation}

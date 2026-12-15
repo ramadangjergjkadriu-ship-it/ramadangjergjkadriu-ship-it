@@ -13,6 +13,8 @@ export default function AppShell(props: {
   refetchLocation: (locationId: string) => void;
   removeSavedLocation: (locationId: string) => void;
   onUnitsChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  weatherSearchLoading: boolean;
+  weatherSearchError: string | null;
   weatherdata: SavedLocation | null;
   performRefetch: (
     location: SavedLocation,
@@ -47,6 +49,8 @@ export default function AppShell(props: {
         <WeatherResult
           saveToSavedLocations={props.saveToSavedLocations}
           result={props.weatherdata}
+          loading={props.weatherSearchLoading}
+          error={props.weatherSearchError}
         />
         <SavedLocations
           refetchLocation={props.refetchLocation}

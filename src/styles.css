@@ -210,3 +210,43 @@ table > thead > tr > th {
   text-align: left;
   border-bottom: 1px solid #ddd;
 }
+
+.save-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: #397da6;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.saved-locations-list {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+.saved-locations-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.saved-locations-tbody {
+  width: 100%;
+}
+.saved-locations-row {
+  border-bottom: 1px solid #ddd;
+}
+.saved-locations-cell {
+  padding: 8px;
+  text-align: left;
+}
+
+.saved-locations-cell-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: #397da6;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+  margin-right: 8px;
+}

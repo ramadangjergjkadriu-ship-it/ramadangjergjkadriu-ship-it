@@ -1,21 +1,39 @@
 import { type SavedLocation, type AddLocationPayload } from '../App.types';
 
 export interface WeatherResultProps {
-  /* add temperature in fahrenheit */
   result: SavedLocation | null;
   saveToSavedLocations: (location: AddLocationPayload) => void | undefined;
+  loading: boolean;
+  error: string | null;
 }
 
 function WeatherResult(props: WeatherResultProps) {
-  const { result } = props;
+  const { result, loading, error } = props;
+  if (loading) {
+    return (
+      <section className="results-panel" aria-labelledby="current-weather">
+        <h2 id="current-weather">Current weather</h2>
+        <h1>Loading...</h1>
+      </section>
+    );
+  }
+  if (error && error.length > 0) {
+    return (
+      <section className="results-panel" aria-labelledby="current-weather">
+        <h2 id="current-weather">Current weather</h2>
+        <h1>Error: {error}</h1>
+      </section>
+    );
+  }
+
   if (!result) {
     return null;
   }
-  const name = result?.name;
-  const latitude = result?.latitude;
-  const longitude = result?.longitude;
-  const units = result?.units;
-  const weather = result?.weather;
+  const name = result ? result.name : '';
+  const latitude = result ? result.latitude : 0;
+  const longitude = result ? result.longitude : 0;
+  const units = result ? result.units : '';
+  const weather = result ? result.weather : null;
   if (!name || !latitude || !longitude || !units || !weather) {
     return null;
   }
@@ -48,6 +66,7 @@ function WeatherResult(props: WeatherResultProps) {
             weather,
           })
         }
+        className="save-button"
       >
         Save to Saved Locations
       </button>
