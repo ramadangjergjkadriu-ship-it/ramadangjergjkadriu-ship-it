@@ -473,6 +473,100 @@ describe('App.functions', () => {
       expect(isSavedLocation(input)).toBe(false);
     });
   });
+  it('savedLocationsReducer should set search state to loading', () => {
+    const action = {
+      type: 'SEARCH_UPDATE',
+      payload: { requestId: 'search-1', status: 'loading' },
+    } as const;
+
+    expect(savedLocationsReducer(initialLocationsState, action)).toEqual({
+      ...initialLocationsState,
+      search: { requestId: 'search-1', status: 'loading', result: null, error: null },
+    });
+  });
+  it('savedLocationsReducer should apply a matching successful search result', () => {
+    const result: SavedLocation = {
+      id: 'result-1',
+      name: 'New York',
+      latitude: 40.7128,
+      longitude: -74.006,
+      units: 'metric',
+      weather: { tempC: 20, code: 100, fetchedAt: 1 },
+      status: 'success',
+    };
+    const state: LocationsState = {
+      ...initialLocationsState,
+      search: { requestId: 'search-1', status: 'loading', result: null, error: null },
+    };
+    const action = {
+      type: 'SEARCH_UPDATE',
+      payload: { requestId: 'search-1', status: 'success', result },
+    } as const;
+
+    expect(savedLocationsReducer(state, action)).toEqual({
+      ...state,
+      search: { requestId: 'search-1', status: 'success', result, error: null },
+    });
+  });
+  it('savedLocationsReducer should apply a matching search error', () => {
+    const state: LocationsState = {
+      ...initialLocationsState,
+      search: {
+        requestId: 'search-1',
+        status: 'loading',
+        result: null,
+        error: null,
+      },
+    };
+    const action = {
+      type: 'SEARCH_UPDATE',
+      payload: { requestId: 'search-1', status: 'error', error: 'City not found' },
+    } as const;
+
+    expect(savedLocationsReducer(state, action)).toEqual({
+      ...state,
+      search: {
+        requestId: 'search-1',
+        status: 'error',
+        result: null,
+        error: 'City not found',
+      },
+    });
+  });
+  it('savedLocationsReducer should ignore stale search results and errors', () => {
+    const state: LocationsState = {
+      ...initialLocationsState,
+      search: {
+        requestId: 'current-search',
+        status: 'loading',
+        result: null,
+        error: null,
+      },
+    };
+    const staleSuccess = {
+      type: 'SEARCH_UPDATE',
+      payload: {
+        requestId: 'old-search',
+        status: 'success',
+        result: {
+          id: 'result-1',
+          name: 'New York',
+          latitude: 40.7128,
+          longitude: -74.006,
+          units: 'metric',
+          weather: { tempC: 20, code: 100, fetchedAt: 1 },
+          status: 'success',
+        },
+      },
+    } as const;
+    const staleError = {
+      type: 'SEARCH_UPDATE',
+      payload: { requestId: 'old-search', status: 'error', error: 'Old error' },
+    } as const;
+
+    expect(savedLocationsReducer(state, staleSuccess)).toBe(state);
+    expect(savedLocationsReducer(state, staleError)).toBe(state);
+  });
   it('savedLocationsReducer should return the initial state for unknown actions', () => {
     const initialState = initialLocationsState;
     const unknownAction = { type: 'unknown' } as unknown as Action;

@@ -763,3 +763,111 @@
 ## 2026-12-15 — Note
 
 - **Note:** The standalone App interaction-test TODO was present below the repair entry and was retained without alteration.
+
+## 2026-12-15 — Note
+
+- **Note:** Student selected the Error Boundary slice and indicated the agent should do the work; redirected to the boundary design decision before implementation.
+
+## 2026-12-15 — Error Boundary placement
+
+- **Did:** Chose to isolate the error triggered by the test-trigger button; no implementation yet.
+- **Options considered:** Place the boundary around the whole dashboard or around a smaller subtree; considered which errors the boundary should isolate. Reading: `docs/README.md` → Error Boundary.
+- **Decision & justification:** The student chose to isolate the test-trigger button's error.
+- **Concepts explained:** Error Boundaries catch render errors in their child subtree.
+- **TODO:** Decide fallback recovery behavior and how the trigger causes a child render error.
+
+## 2026-12-15 — Error Boundary fallback and logging
+
+- **Did:** Chose to follow the task's requirements for a fallback UI and logging the triggered error; no implementation yet.
+- **Options considered:** Select fallback/logging behavior; the student chose to follow the explicit requirements in `docs/TASK.md` → Feature 7.
+- **Decision & justification:** The student chose the task-defined fallback and error logging.
+- **Concepts explained:** The task requires a fallback UI, a test-trigger button, and logging the error; it does not prescribe the exact fallback copy or recovery control.
+- **TODO:** Decide how the test-trigger control should cause a child render error.
+
+## 2026-12-15 — Error Boundary recovery
+
+- **Did:** Chose a reset/retry button in the fallback; no implementation yet.
+- **Options considered:** Provide a reset/retry button or instruct the user to reload the page; considered how to recover from the test error. Reading: `docs/README.md` → Error Boundary.
+- **Decision & justification:** The student chose a reset/retry button.
+- **Concepts explained:** A reset control can clear the boundary's error state so its children render again.
+- **TODO:** Decide how the test-trigger control causes a child render error.
+
+## 2026-12-15 — Error Boundary test trigger
+
+- **Did:** Chose for the test-trigger button to toggle its child into a throwing render state; no implementation yet.
+- **Options considered:** Throw immediately from the test-trigger event or toggle child state so the error is thrown during render; considered that Error Boundaries catch render errors, not event-handler errors. Reading: `docs/README.md` → Error Boundary.
+- **Decision & justification:** The student chose a child throwing render state because that is the kind of error a component Error Boundary handles.
+- **Concepts explained:** Error Boundary capture requires the exception to occur while rendering a descendant.
+- **TODO:** Next, plan the boundary test cases and write the boundary component.
+
+## 2026-12-15 — Error Boundary test strategy
+
+- **Did:** Chose tests that verify behavior visible to users.
+- **Options considered:** Assert visible fallback/recovery behavior or inspect boundary state/lifecycle; considered which proves the feature works from the user's perspective. Reading: `docs/README.md` → Testing strategy and Error Boundary.
+- **Decision & justification:** Declined — chose user-visible behavior but gave no reason. Justification still owed.
+- **Concepts explained:** Behavior-focused tests assert rendered output and user interactions rather than implementation details.
+- **TODO:** Student justification still owed.
+
+## 2026-12-15 — Error Boundary behavior and test
+
+- **Did:** Added an Error Boundary around the dedicated test-trigger subtree, a fallback with a retry button, explicit error logging, a trigger that throws during child rendering, and an RTL interaction test for fallback and recovery. Full suite: 63 tests passed; build passed; changed files formatted. Focused lint passed with one existing AppShell length warning. Coverage now measures 57.23% statements, 48.06% branches, 72.22% functions, and 59.32% lines, still below the task thresholds.
+- **Options considered:** Keep the boundary around the test-trigger subtree rather than the whole dashboard; follow Feature 7 for fallback/logging; reset via a button; trigger a descendant render error; assert user-visible behavior. Reading: `docs/TASK.md` → Feature 7 and `docs/README.md` → Error Boundary / Testing strategy.
+- **Decision & justification:** Student selected each behavior; justification is still owed for choices recorded as declined in the preceding entries.
+- **Concepts explained:** Error Boundaries catch errors from rendering descendants, not event callbacks; resetting the boundary allows the test child to render again.
+- **TODO:** Student justifications remain owed; consider expanding coverage to the application's fetch and persistence flows.
+
+## 2026-12-15 — Reducer branch coverage
+
+- **Did:** Added tests for search loading, matching success/error updates, and ignoring stale search results/errors. All 67 tests pass and the build succeeds. Reducer-file coverage is now 87.69% statements, 79.16% branches, 95% functions, and 88.7% lines. Global coverage is 59.74% statements, 51.07% branches, 72.22% functions, and 62.03% lines; the task's 80% statement/line thresholds remain unmet.
+- **Options considered:** Add reducer branch tests, hook edge-case tests, or search-flow integration tests; considered uncovered coverage and whether to extend the existing unit-test style. Reading: `docs/README.md` → Testing strategy.
+- **Decision & justification:** The student chose reducer branches because there are more branches to cover.
+- **Concepts explained:** Reducer tests can cover state transitions directly without rendering components or making network requests.
+- **TODO:** Add tests for remaining reducer paths if useful, then target the uncovered hook/App code to improve global coverage.
+
+## 2026-12-15 — Search flow tests
+
+- **Did:** Chose search-flow tests as the next coverage slice, before hook edge cases.
+- **Options considered:** Test reducer branches, hook edge cases, or the search flow with mocked network requests; considered the existing unit-test style, user-visible behavior, and which complex path to address first. Reading: `docs/README.md` → Testing strategy.
+- **Decision & justification:** The student chose the search flow because it makes sense to cover before the trickier hook edge cases.
+- **Concepts explained:** Search-flow tests should mock external requests and assert visible loading, success, and error behavior.
+- **TODO:** Add search-flow tests and measure global coverage.
+
+## 2026-12-15 — Search flow tests completed
+
+- **Did:** Added mocked integration tests for search loading followed by weather success, and a geocoding failure surfaced as readable UI. `pnpm build` passed; all 69 tests passed; the new test file passes Oxfmt. Global coverage is now 76.72% statements, 67.38% branches, 81.94% functions, and 80% lines. Coverage still misses the task's 80% statement target (the task's below-80/at-least-70 band applies a -10 penalty).
+- **Options considered:** Exercise a user-visible success/loading path and a request failure path with mocked `fetch`; keep network calls out of tests per Feature 8.
+- **Decision & justification:** The student chose the search flow before hook edge cases because it makes sense to cover first.
+- **Concepts explained:** A deferred mocked geocoding response keeps the loading UI visible long enough to assert, then resolving it lets the test verify the eventual forecast UI.
+- **TODO:** Cover the remaining statement gap; then proceed to the chosen hook edge cases.
+
+## 2026-12-15 — Hook key-change and cleanup tests
+
+- **Did:** Chose hook tests for changing the storage key and cleaning up its storage event listener.
+- **Options considered:** Test cross-tab storage events, storage write/serialization failures, or key changes and listener cleanup; considered user impact, current coverage, and the size of the hook's effect logic. Reading: `docs/hooks.md` → Custom Hooks and Basic Hooks (`useEffect`).
+- **Decision & justification:** The student chose key changes and cleanup because that is the majority of the hook's body.
+- **Concepts explained:** Effects tied to a storage key must reload the corresponding value and remove listeners when their dependencies change or the hook unmounts.
+- **TODO:** Add focused key-change and listener-cleanup tests, then measure coverage.
+
+## 2026-12-15 — Hook key-change and cleanup tests completed
+
+- **Did:** Added tests verifying a changed key reloads its stored value, the old storage listener is removed on key change, and the active listener is removed on unmount. Full suite: 71 tests passed; build passed; test file formatted. Global coverage remains 76.72% statements, 67.38% branches, 81.94% functions, and 80% lines; these tests strengthen behavior checks but did not increase measured coverage because the exercised hook statements were already covered.
+- **Options considered:** Test cross-tab storage events, write/serialization failures, or key changes and listener cleanup; the student chose the key and cleanup behavior.
+- **Decision & justification:** The student chose key changes and cleanup because that is the majority of the hook's body.
+- **Concepts explained:** Changing an effect dependency cleans up the old listener before installing the listener for the new key; unmount also runs the cleanup.
+- **TODO:** To raise coverage, select additional untested branches such as storage event filtering/error handling, then recheck the 80% statement requirement.
+
+## 2026-12-15 — Cross-tab storage event tests
+
+- **Did:** Chose to verify the hook's cross-tab storage event behavior.
+- **Options considered:** Test filtering unrelated storage events, applying matching-key updates/removals, or invalid external data; considered correctness of cross-tab synchronization and untested hook branches. Reading: `docs/hooks.md` → Custom Hooks and Basic Hooks (`useEffect`).
+- **Decision & justification:** The student chose cross-tab storage event tests to make sure that behavior works correctly.
+- **Concepts explained:** Storage events are delivered to other tabs; a matching event should update hook state, while unrelated storage areas/keys should be ignored.
+- **TODO:** Add focused storage-event tests and measure the coverage change.
+
+## 2026-12-15 — Cross-tab storage tests completed
+
+- **Did:** Added tests for matching-key cross-tab updates, ignoring unrelated keys and sessionStorage events, restoring the initial value on key removal, and retaining the current value while surfacing invalid incoming data. All 75 tests pass; build passes; hook test formatting passes. Coverage now clears the task thresholds: 80.5% statements, 70.81% branches, 84.72% functions, and 83.38% lines.
+- **Options considered:** Exercise valid updates, filtering, removals, and invalid data through dispatched `StorageEvent`s; these cases verify the cross-tab synchronization behavior selected by the student.
+- **Decision & justification:** The student chose cross-tab storage event tests to make sure that behavior works correctly.
+- **Concepts explained:** Storage events carry the changed storage area, key, and new value; a null key represents a clear operation and a null new value represents key removal.
+- **TODO:** None for cross-tab synchronization tests.

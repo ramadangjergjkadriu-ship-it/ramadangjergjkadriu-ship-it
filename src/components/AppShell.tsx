@@ -1,6 +1,7 @@
 import SearchPanel from './SearchPanel';
 import WeatherResult from './WeatherResult';
 import SavedLocations from './SavedLocations';
+import ErrorBoundaryDemo from './ErrorBoundary';
 import { type SavedLocation, type AddLocationPayload } from '../App.types';
 
 export default function AppShell(props: {
@@ -59,6 +60,7 @@ export default function AppShell(props: {
           performRefetch={props.performRefetch}
           activeRequestIds={props.activeRequestIds}
         />
+        <ErrorBoundaryDemo />
       </main>
     </div>
   );
