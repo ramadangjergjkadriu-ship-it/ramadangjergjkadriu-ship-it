@@ -10,7 +10,6 @@ export const initialLocationsState: LocationsState = {
   search: { requestId: null, status: 'idle', result: null, error: null },
   locations: [],
   activeRequestIds: {},
-  nextRequestId: crypto.randomUUID(),
 };
 
 function addCase(
@@ -46,14 +45,13 @@ function refetchStartedCase(
   if (!state.locations.some((loc) => loc.id === action.id)) {
     return state;
   }
-  const requestId = state.nextRequestId + 1;
+  const requestId = action.requestId;
 
   return {
     ...state,
     locations: state.locations.map((loc) =>
       loc.id === action.id ? { ...loc, status: 'loading' as const, error: undefined } : loc,
     ),
-    nextRequestId: requestId,
     activeRequestIds: {
       ...state.activeRequestIds,
       [action.id]: requestId,

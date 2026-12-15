@@ -16,7 +16,7 @@ export type AddLocationPayload = Omit<SavedLocation, 'weather' | 'status' | 'err
   weather: NonNullable<SavedLocation['weather']>;
 };
 
-export type RefetchStarted = { type: 'refetch-started'; id: string };
+export type RefetchStarted = { type: 'refetch-started'; id: string; requestId: string };
 export type RefetchSuccess = {
   type: 'refetch-succeeded';
   id: string;
@@ -46,7 +46,6 @@ export interface LocationsState {
   search: SearchState;
   locations: SavedLocation[];
   activeRequestIds: Partial<Record<string, string>>;
-  nextRequestId: string;
   firstHydration?: boolean;
 }
 

@@ -703,3 +703,19 @@
 - **Decision & justification:** The student wants the saved location to use the full city name, not the partial query (for example, `Pristina` rather than `pri`).
 - **Concepts explained:** The geocoder result can provide a canonical display name; it needs to travel through `_search` to the result object.
 - **TODO:** Update the `_search` result type and both cache/fetch return paths to preserve the geocoder name.
+
+## 2026-12-15 — Refetch request ID format
+
+- **Did:** Chose UUID strings for refetch request IDs; no code changed.
+- **Options considered:** Incrementing numeric IDs or generated UUID strings; considered whether IDs need arithmetic or only uniqueness.
+- **Decision & justification:** The student chose UUID strings because “we use generated UUIDs” and don’t want `+ 1` or numbers.
+- **Concepts explained:** Reducers should be pure; generating a UUID inside the reducer would introduce a side effect.
+- **TODO:** Decide whether the click handler or another non-reducer part generates the UUID, and ensure the same ID is used for start and completion actions.
+
+## 2026-12-15 — Refetch UUID generation
+
+- **Did:** Chose the refetch handler to generate the request UUID; no code changed.
+- **Options considered:** Generate the UUID in the refetch handler or in a separate request helper; considered where the same ID can be shared by the start and completion actions.
+- **Decision & justification:** Declined — chose handler-generated UUIDs but gave no reason. Justification still owed.
+- **Concepts explained:** Reducers should stay pure; the same request ID must be stored at start and checked on success/failure.
+- **TODO:** Pass the handler-generated ID in `refetch-started`, store it in reducer state, and use it in the row effect’s completion actions.

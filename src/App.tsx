@@ -7,7 +7,7 @@ import {
 import { type SavedLocation } from './App.types';
 import { useLocalStorage } from './App.hooks';
 import { type AddLocationPayload } from './App.types';
-
+import { useCallback } from 'react';
 import { type Units } from './App.types';
 import LocalStorageErrorPage from './components/LocalStorageErrorPage';
 import AppShell from './components/AppShell';
@@ -99,7 +99,7 @@ const _search = async (
         `weather-${latitude}-${longitude}-${units}`,
         JSON.stringify(dataToCache),
       );
-      return { name, latitude, longitude, data: cachedData };
+      return { name, latitude, longitude, data: dataToCache };
     }
   }
   return null;
@@ -119,6 +119,7 @@ export function App() {
   const onUnitsChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setUnits_(e.target.value as 'metric' | 'imperial');
   };
+
   const [locationsState, dispatch] = useReducer(savedLocationsReducer, initialLocationsState);
   const [snapshotValue, setStoredLocations, lsStorageError, retry, status] = useLocalStorage<
     SavedLocation[]
@@ -130,7 +131,45 @@ export function App() {
   } else {
     hydrationComplete = false;
   }
+  const refetchLocation = useCallback(
+    (locationId: string) => {
+      const location = locationsState.locations.find((loc) => loc.id === locationId);
 
+      if (!location) {
+        console.error(`Location with id ${locationId} not found`);
+        return;
+      }
+
+      const requestId = crypto.randomUUID();
+      dispatch({ type: 'refetch-started', id: locationId, requestId });
+    },
+    [locationsState.locations, dispatch],
+  );
+  const performRefetch = useCallback(
+    async (location: SavedLocation, activeRequestId: string, isCurrent: () => boolean) => {
+      try {
+        const result = await _search(location.name, location.units, isCurrent);
+        if (!result) return;
+        if (!isCurrent()) return;
+
+        dispatch({
+          type: 'refetch-succeeded',
+          id: location.id,
+          requestId: activeRequestId,
+          weather: result.data,
+        });
+      } catch (error) {
+        if (!isCurrent()) return;
+        dispatch({
+          type: 'refetch-failed',
+          id: location.id,
+          requestId: activeRequestId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    },
+    [],
+  );
   const saveToSavedLocations = (location: AddLocationPayload): void | undefined => {
     if (!location.weather) {
       console.error('Cannot save location without weather data');
@@ -170,15 +209,6 @@ export function App() {
   }, [storedLocations, status, lsStorageError, locationsState.firstHydration]);
   useEffect(() => {
     if (!searchRequest) return;
-
-    let isCurrent = true;
-    const requestId = searchRequest.id;
-
-    dispatch({
-      type: 'SEARCH_UPDATE',
-      payload: { requestId, status: 'loading' },
-    });
-
     const performSearch = async () => {
       try {
         const result = await _search(searchRequest.city, searchRequest.units, () => isCurrent);
@@ -215,6 +245,14 @@ export function App() {
       }
     };
 
+    let isCurrent = true;
+    const requestId = searchRequest.id;
+
+    dispatch({
+      type: 'SEARCH_UPDATE',
+      payload: { requestId, status: 'loading' },
+    });
+
     void performSearch();
 
     return () => {
@@ -225,35 +263,7 @@ export function App() {
   if (lsStorageError) {
     return <LocalStorageErrorPage retry={retry} lsStorageError={lsStorageError} />;
   }
-  const refetchLocation = (locationId: string) => {
-    const location = locationsState.locations.find((loc) => loc.id === locationId);
-    if (!location) {
-      console.error(`Location with id ${locationId} not found`);
-      return;
-    }
-    const requestId = crypto.randomUUID();
-    dispatch({ type: 'refetch-started', id: locationId });
-    const performRefetch = async () => {
-      try {
-        const result = await _search(location.name, location.units, () => true);
-        if (!result) return;
-        dispatch({
-          type: 'refetch-succeeded',
-          id: locationId,
-          requestId,
-          weather: result.data,
-        });
-      } catch (error) {
-        dispatch({
-          type: 'refetch-failed',
-          id: locationId,
-          requestId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      }
-    };
-    void performRefetch();
-  };
+
   const removeSavedLocation = (locationId: string) => {
     dispatch({ type: 'remove', id: locationId });
   };
@@ -263,12 +273,14 @@ export function App() {
       saveToSavedLocations={saveToSavedLocations}
       removeSavedLocation={removeSavedLocation}
       weatherdata={locationsState.search.result}
-      refetchLocation={refetchLocation}
       city={city}
       units={units}
       onCityChange={onCityChange}
       onUnitsChange={onUnitsChange}
       setSearchRequest={setSearchRequest}
+      refetchLocation={refetchLocation}
+      performRefetch={performRefetch}
+      activeRequestIds={locationsState.activeRequestIds}
     />
   );
 }

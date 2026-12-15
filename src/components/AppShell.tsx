@@ -2,7 +2,6 @@ import SearchPanel from './SearchPanel';
 import WeatherResult from './WeatherResult';
 import SavedLocations from './SavedLocations';
 import { type SavedLocation, type AddLocationPayload } from '../App.types';
-import { useEffect } from 'react';
 
 export default function AppShell(props: {
   city: string;
@@ -15,19 +14,13 @@ export default function AppShell(props: {
   removeSavedLocation: (locationId: string) => void;
   onUnitsChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   weatherdata: SavedLocation | null;
+  performRefetch: (
+    location: SavedLocation,
+    activeRequestId: string,
+    isCurrent: () => boolean,
+  ) => Promise<void>;
+  activeRequestIds: Partial<Record<string, string>>;
 }): React.ReactNode {
-  const { setSearchRequest } = props;
-  useEffect(() => {
-    if (!props.city) return;
-    if (!props.units) return;
-    const requestId = crypto.randomUUID();
-    setSearchRequest({
-      id: requestId,
-      city: props.city,
-      units: props.units,
-    });
-  }, [props.city, props.units, setSearchRequest]);
-
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -59,6 +52,8 @@ export default function AppShell(props: {
           refetchLocation={props.refetchLocation}
           removeLocation={props.removeSavedLocation}
           savedLocations={props.savedLocations}
+          performRefetch={props.performRefetch}
+          activeRequestIds={props.activeRequestIds}
         />
       </main>
     </div>
