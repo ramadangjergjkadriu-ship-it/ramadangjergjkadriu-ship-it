@@ -1,0 +1,17 @@
+export default function LocalStorageErrorPage(props: { lsStorageError: Error; retry: () => void }) {
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <p className="eyebrow">Weather dashboard</p>
+        <h1>Find the forecast</h1>
+      </header>
+      <main>
+        <div className="error-message">
+          <p>There was an error loading saved locations:</p>
+          <pre>{props.lsStorageError.message}</pre>
+          <button onClick={props.retry}>Retry</button>
+        </div>
+      </main>
+    </div>
+  );
+}

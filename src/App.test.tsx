@@ -1,11 +1,22 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see TASK.md, Feature 8).
 describe('App', () => {
-  it('renders the starting heading', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('updates the city and units when the form controls change', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: /weather dashboard/iu })).toBeInTheDocument();
+
+    const cityInput = screen.getByRole('searchbox', { name: 'City' });
+    const unitsSelect = screen.getByRole('combobox', { name: 'Units' });
+
+    fireEvent.change(cityInput, { target: { value: 'New York' } });
+    fireEvent.change(unitsSelect, { target: { value: 'imperial' } });
+
+    expect(cityInput).toHaveValue('New York');
+    expect(unitsSelect).toHaveValue('imperial');
   });
 });
