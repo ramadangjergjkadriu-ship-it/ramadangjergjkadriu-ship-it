@@ -6,7 +6,6 @@ function SavedLocations(props: {
   refetchLocation: (locationId: string) => void;
 }) {
   const { savedLocations } = props;
-  console.log(savedLocations);
   if (!savedLocations || savedLocations.length === 0) {
     return (
       <section className="saved-locations" aria-labelledby="saved-locations-heading">
@@ -25,14 +24,14 @@ function SavedLocations(props: {
         <ul>
           <table>
             <tbody>
-              <tr key={location.id}>
-                <td>{location.name}</td>
-                <td>{location.latitude}</td>
-                <td>{location.longitude}</td>
-                <td>{location.units}</td>
+              <tr>
+                <td>Name</td>
+                <td>Latitude</td>
+                <td>Longitude</td>
+                <td>Units</td>
                 <td>actions</td>
               </tr>
-              {savedLocations.map((location) => (
+              {savedLocations.map((location: SavedLocation) => (
                 <tr key={location.id}>
                   <td>{location.name}</td>
                   <td>{location.latitude}</td>
@@ -48,7 +47,6 @@ function SavedLocations(props: {
                     <button
                       className="remove-savedlocations-button"
                       onClick={() => {
-                        console.log(location.id);
                         props.removeLocation(location.id);
                       }}
                     >

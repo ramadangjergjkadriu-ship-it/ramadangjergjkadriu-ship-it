@@ -6,11 +6,11 @@ import {
 } from './App.functions';
 import { type SavedLocation } from './App.types';
 import { useLocalStorage } from './App.hooks';
+import { type AddLocationPayload } from './App.types';
 
 import { type Units } from './App.types';
 import LocalStorageErrorPage from './components/LocalStorageErrorPage';
 import AppShell from './components/AppShell';
-import { type AddLocationPayload } from './App.types';
 const geocode = async (query: string) => {
   const res = await fetch(
     `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}`,
@@ -102,6 +102,7 @@ const _search = async (
       return { name, latitude, longitude, data: cachedData };
     }
   }
+  return null;
 };
 
 export function App() {
@@ -130,12 +131,18 @@ export function App() {
     hydrationComplete = false;
   }
 
-  const saveToSavedLocations = (location: AddLocationPayload) => {
+  const saveToSavedLocations = (location: AddLocationPayload): void | undefined => {
     if (!location.weather) {
       console.error('Cannot save location without weather data');
       return;
     }
-    dispatch({ type: 'add', location });
+
+    dispatch({
+      type: 'add',
+      location: {
+        ...location,
+      },
+    });
   };
 
   useEffect(() => {
@@ -250,7 +257,6 @@ export function App() {
   const removeSavedLocation = (locationId: string) => {
     dispatch({ type: 'remove', id: locationId });
   };
-  console.log('locationsState.locations', locationsState.locations);
   return (
     <AppShell
       savedLocations={locationsState.locations}

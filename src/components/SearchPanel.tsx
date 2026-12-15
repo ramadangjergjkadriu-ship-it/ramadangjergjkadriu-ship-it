@@ -1,11 +1,10 @@
-import { type HTMLInputElement, type HTMLSelectElement } from 'react';
+import { type Units } from '../App.types';
+
 export interface SearchPanelProps {
   city: string;
   units: Units;
   onCityChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onUnitsChange: (
-    e: React.ChangeEvent<HTMLInputElement> | React.ChangeEvent<HTMLSelectElement>,
-  ) => void;
+  onUnitsChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
 }
 

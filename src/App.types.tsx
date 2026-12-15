@@ -7,7 +7,7 @@ export interface SavedLocation {
   latitude: number;
   longitude: number;
   units: Units;
-  weather?: { tempC: number; code: number; fetchedAt: number };
+  weather?: { tempC: number; code: number; fetchedAt: number; temperature?: number };
   status: Status;
   error?: string;
 }
@@ -20,13 +20,13 @@ export type RefetchStarted = { type: 'refetch-started'; id: string };
 export type RefetchSuccess = {
   type: 'refetch-succeeded';
   id: string;
-  requestId: number;
+  requestId: string;
   weather: NonNullable<SavedLocation['weather']>;
 };
 export type RefetchFailure = {
   type: 'refetch-failed';
   id: string;
-  requestId: number;
+  requestId: string;
   error: string;
 };
 
@@ -45,8 +45,8 @@ export type Action =
 export interface LocationsState {
   search: SearchState;
   locations: SavedLocation[];
-  activeRequestIds: Partial<Record<string, number>>;
-  nextRequestId: number;
+  activeRequestIds: Partial<Record<string, string>>;
+  nextRequestId: string;
   firstHydration?: boolean;
 }
 

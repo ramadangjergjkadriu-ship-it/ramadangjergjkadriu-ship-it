@@ -1,28 +1,21 @@
 import SearchPanel from './SearchPanel';
 import WeatherResult from './WeatherResult';
 import SavedLocations from './SavedLocations';
+import { type SavedLocation, type AddLocationPayload } from '../App.types';
 import { useEffect } from 'react';
+
 export default function AppShell(props: {
   city: string;
   units: 'metric' | 'imperial';
-  setCity: (city: string) => void;
-  setUnits: (units: 'metric' | 'imperial') => void;
   setSearchRequest: (request: { id: string; city: string; units: 'metric' | 'imperial' }) => void;
   savedLocations: SavedLocation[];
-  saveToSavedLocations: (location: SavedLocation) => void;
+  onCityChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  saveToSavedLocations: (location: AddLocationPayload) => void | undefined;
   refetchLocation: (locationId: string) => void;
   removeSavedLocation: (locationId: string) => void;
-  weatherdata: {
-    name: string;
-    latitude: number;
-    longitude: number;
-    units: 'metric' | 'imperial';
-    weather: {
-      tempC?: number;
-      temperature?: number;
-    };
-  };
-}) {
+  onUnitsChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  weatherdata: SavedLocation | null;
+}): React.ReactNode {
   const { setSearchRequest } = props;
   useEffect(() => {
     if (!props.city) return;

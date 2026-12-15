@@ -10,7 +10,7 @@ export const initialLocationsState: LocationsState = {
   search: { requestId: null, status: 'idle', result: null, error: null },
   locations: [],
   activeRequestIds: {},
-  nextRequestId: 0,
+  nextRequestId: crypto.randomUUID(),
 };
 
 function addCase(

@@ -1,22 +1,24 @@
+import { type SavedLocation, type AddLocationPayload } from '../App.types';
+
 export interface WeatherResultProps {
-  result: {
-    name: string;
-    latitude: number;
-    longitude: number;
-    units: 'metric' | 'imperial';
-    weather: {
-      tempC?: number;
-      temperature?: number;
-    };
-  };
+  /* add temperature in fahrenheit */
+  result: SavedLocation | null;
+  saveToSavedLocations: (location: AddLocationPayload) => void | undefined;
 }
+
 function WeatherResult(props: WeatherResultProps) {
   const { result } = props;
   if (!result) {
     return null;
   }
-  const { name, latitude, longitude, units, weather } = result;
-  console.log(result);
+  const name = result?.name;
+  const latitude = result?.latitude;
+  const longitude = result?.longitude;
+  const units = result?.units;
+  const weather = result?.weather;
+  if (!name || !latitude || !longitude || !units || !weather) {
+    return null;
+  }
   return (
     <section className="results-panel" aria-labelledby="current-weather">
       <h2 id="current-weather">Current weather</h2>
